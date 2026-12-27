@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заказ товара</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--text:#1d232b;--muted:#667085;--accent:#2a7de1;--accent-h:#1f66bd;--line:#d9dee6;--ok:#1a8f4c;--err:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b2129;--text:#eef1f5;--muted:#9aa4b2;--accent:#4a97f0;--accent-h:#6aaaf4;--line:#2d3641;--ok:#3ec97b;--err:#ff7b6b}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px 24px;box-shadow:0 6px 24px rgba(0,0,0,.06)}
+h1{font-size:22px;margin:0 0 6px}
+p{margin:0 0 18px;color:var(--muted);line-height:1.45}
+button,.btn{display:block;width:100%;padding:14px 16px;margin-top:12px;font-size:16px;font-weight:600;border:0;border-radius:12px;cursor:pointer;text-align:center;text-decoration:none;font-family:inherit}
+.primary{background:var(--accent);color:#fff}.primary:hover{background:var(--accent-h)}
+.secondary{background:transparent;color:var(--text);border:1px solid var(--line)}.secondary:hover{border-color:var(--accent)}
+.hidden{display:none}
+label{display:block;margin:14px 0 6px;font-weight:600;font-size:14px}
+input[type=text]{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-family:inherit}
+input[type=text]:focus{outline:2px solid var(--accent);border-color:transparent}
+.radios{display:flex;gap:10px}
+.radios label{flex:1;margin:0;font-weight:500;border:1px solid var(--line);border-radius:10px;padding:12px;text-align:center;cursor:pointer}
+.radios input{margin-right:6px}
+.msg{padding:12px;border-radius:10px;margin-top:14px;font-size:15px}
+.err{color:var(--err)}
+.ok-title{color:var(--ok);font-size:22px;font-weight:700;margin:0 0 8px}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- Экран 1: главное меню -->
+  <section id="menu">
+    <h1>Здравствуйте!</h1>
+    <p>Выберите, что вас интересует:</p>
+    <button class="primary" id="btnAsk">Уточнить по поводу товара</button>
+    <button class="secondary" id="btnOrder">Оформить заказ</button>
+  </section>
+
+  <!-- Экран 2: контакт менеджера -->
+  <section id="ask" class="hidden">
+    <h1>Напишите нам</h1>
+    <p>По любым вопросам о товаре пишите в Telegram:</p>
+    <a class="btn primary" id="tgLink" target="_blank" rel="noopener">Открыть Telegram</a>
+    <p style="text-align:center;margin:14px 0 0" id="tgName"></p>
+    <button class="secondary" data-back>← Назад</button>
+  </section>
+
+  <!-- Экран 3: анкета -->
+  <section id="order" class="hidden">
+    <h1>Оформление заказа</h1>
+    <p>Заполните анкету, и мы свяжемся с вами.</p>
+    <form id="form" novalidate>
+      <label for="contact">Telegram юзернейм или номер телефона</label>
+      <input type="text" id="contact" placeholder="@username или +375 29 000-00-00" autocomplete="off">
+
+      <label for="link">Ссылка на товар</label>
+      <input type="text" id="link" placeholder="https://..." autocomplete="off">
+
+      <label for="size">Размер</label>
+      <input type="text" id="size" placeholder="Например: M или 42" autocomplete="off">
+
+      <label>Нужна помощь в выборе размера?</label>
+      <div class="radios">
+        <label><input type="radio" name="help" value="Да">Да</label>
+        <label><input type="radio" name="help" value="Нет" checked>Нет</label>
+      </div>
+
+      <input type="text" id="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <div id="error" class="msg err hidden"></div>
+      <button type="submit" class="primary" id="send">Отправить анкету</button>
+      <button type="button" class="secondary" data-back>← Назад</button>
+    </form>
+  </section>
+
+  <!-- Экран 4: спасибо -->
+  <section id="thanks" class="hidden">
+    <div class="ok-title">Спасибо за заявку!</div>
+    <p>С вами свяжутся в скором времени!</p>
+    <button class="secondary" data-back>На главную</button>
+  </section>
+
+</div>
+
+<script>
+/* ================== НАСТРОЙКИ (впишите свои значения) ================== */
+const SCRIPT_URL = "ВСТАВЬТЕ_ССЫЛКУ_ИЗ_APPS_SCRIPT";   // заканчивается на /exec
+const MANAGER_USERNAME = "your_username";      // ваш юзернейм без @
+/* ======================================================================= */
+
+const $ = id => document.getElementById(id);
+const screens = ["menu","ask","order","thanks"];
+function show(name){
+  screens.forEach(s => $(s).classList.toggle("hidden", s !== name));
+}
+
+$("tgLink").href = "https://t.me/" + MANAGER_USERNAME;
+$("tgName").textContent = "@" + MANAGER_USERNAME;
+
+$("btnAsk").onclick   = () => show("ask");
+$("btnOrder").onclick = () => show("order");
+document.querySelectorAll("[data-back]").forEach(b => b.onclick = () => show("menu"));
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("error");
+  err.classList.add("hidden");
+  if ($("website").value) return;                       // защита от спам-ботов
+
+  const contact = $("contact").value.trim();
+  const link = $("link").value.trim();
+  const size = $("size").value.trim();
+  const help = document.querySelector('input[name="help"]:checked').value;
+
+  if (!contact || !link || !size){
+    err.textContent = "Пожалуйста, заполните все поля.";
+    err.classList.remove("hidden");
+    return;
+  }
+
+  const btn = $("send");
+  btn.disabled = true; btn.textContent = "Отправляем…";
+  try{
+    const r = await fetch(SCRIPT_URL, {
+      method: "POST",
+      body: new URLSearchParams({contact, link, size, help})
+    });
+    const data = await r.json();
+    if (!data.ok) throw new Error("Ошибка отправки");
+    $("form").reset();
+    show("thanks");
+  }catch(ex){
+    err.textContent = "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам в Telegram: @" + MANAGER_USERNAME;
+    err.classList.remove("hidden");
+  }finally{
+    btn.disabled = false; btn.textContent = "Отправить анкету";
+  }
+});
+</script>
+</body>
+</html>
